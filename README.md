@@ -4,8 +4,8 @@ Runs [dwightmulcahy/noip-bot](https://github.com/dwightmulcahy/noip-bot) in the 
 
 | Path | Content |
 |---|---|
-| `app/` | The bot, as a Git submodule fixed at a reviewed commit |
-| `gmail-sender/` | The small `gmail` 0.6.3 package, as a Git submodule; it has no ready-made build |
+| `app/` | The bot, [dwightmulcahy/noip-bot](https://github.com/dwightmulcahy/noip-bot), as a Git submodule fixed at a reviewed commit |
+| `gmail-sender/` | The mail package the bot needs, [paulc/gmail-sender](https://github.com/paulc/gmail-sender) (`gmail` 0.6.3), as a Git submodule because PyPI has no ready-made build |
 | `requirements.lock` | All other Python packages, locked by version and checksum |
 | `compose.yaml`, `env.example` | To paste into OMV; the template holds no credentials |
 | `deps/`, `data/` | Created on the NAS and ignored by Git |
@@ -52,5 +52,5 @@ If `requirements.lock` or `compose.yaml` changed, paste the new compose file int
 
 The files in this repository are under the [MIT License](LICENSE), except:
 
-- `app/` (submodule): Apache License 2.0, by its own authors.
-- `gmail-sender/` (submodule): BSD, by Paul Chakravarti.
+- `app/` (submodule): Apache License 2.0, by [Dwight Mulcahy](https://github.com/dwightmulcahy/noip-bot), derived from [loblab/noip-renew](https://github.com/loblab/noip-renew).
+- `gmail-sender/` (submodule): BSD, by [Paul Chakravarti](https://github.com/paulc/gmail-sender).
