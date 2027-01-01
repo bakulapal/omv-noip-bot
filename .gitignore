@@ -1,0 +1,5 @@
+# Credentials and runtime files never belong in this repository
+.env
+*.env
+deps/
+data/

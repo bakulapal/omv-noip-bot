@@ -1,0 +1,82 @@
+# No-IP bot for OpenMediaVault. Paste into Services > Compose > Files as "noip-bot".
+# Official Selenium image, unchanged and pinned by digest. Bot code and Python
+# packages come from read-only folders under BOT_DIR, the clone of this repository.
+# Credentials come from the Environment box (see env.example).
+x-common: &common
+  image: selenium/standalone-chromium:4.55.0-20261212@sha256:d0e779c70b1a656007100111274aebef9e40075a24bb6c138de2025de092e1b3
+  user: "${PUID:?set in the Environment box}:${PGID:?set in the Environment box}"
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  # Installs the locked packages once, then only again if the lock file changes.
+  # Gets no credentials. "Exited (0)" is its normal state.
+  noip-bot-deps:
+    <<: *common
+    container_name: noip-bot-deps
+    restart: "no"
+    environment:
+      HOME: /tmp
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        cmp -s /requirements.lock /deps/.installed.lock ||
+        { /home/seluser/venv/bin/python3 -m pip install --no-cache-dir
+        --require-hashes --only-binary :all: --upgrade
+        --target /deps -r /requirements.lock
+        && cp /requirements.lock /deps/.installed.lock; }
+    volumes:
+      - "${BOT_DIR:?set in the Environment box}/requirements.lock:/requirements.lock:ro"
+      - "${BOT_DIR:?set in the Environment box}/deps:/deps"
+
+  noip-bot:
+    <<: *common
+    container_name: noip-bot
+    depends_on:
+      noip-bot-deps:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    init: true
+    read_only: true
+    working_dir: /app
+    entrypoint: ["/usr/bin/python3", "/app/noip_bot.py"]
+    command: []
+    environment:
+      NOIP_ID: ${NOIP_ID:?set in the Environment box}
+      NOIP_PASSWORD: ${NOIP_PASSWORD:?set in the Environment box}
+      NOIP_VERIFICATION_EMAIL: ${NOIP_VERIFICATION_EMAIL:-}
+      NOIP_VERIFICATION_EMAIL_TOKEN: ${NOIP_VERIFICATION_EMAIL_TOKEN:-}
+      DRY_RUN: ${DRY_RUN:-true}
+      TZ: ${TZ:-Europe/Budapest}
+      DEBUG: "False"
+      NOIP_DELETE_NOTICES: "false"
+      PYTHONPATH: /deps:/gmail-sender
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      HOME: /tmp/home
+      XDG_CACHE_HOME: /tmp/cache
+      XDG_CONFIG_HOME: /tmp/config
+      CHROME_BIN: /usr/bin/chromium
+      CHROMEDRIVER_BIN: /usr/bin/chromedriver
+      CHROMEDRIVER_LOG: /dev/null   # verbose log could contain typed passwords
+      HEADLESS: "true"
+      BIND_ADDR: 127.0.0.1          # status page not reachable from the network
+      PORT: "8080"
+      SCREENSHOT_DIR: /data/screenshots
+      STATE_FILE: /data/state.json
+      RUN_LOCK_FILE: /data/renewal.run.lock
+      APP_VERSION: local
+    volumes:
+      - "${BOT_DIR:?set in the Environment box}/app:/app:ro"
+      - "${BOT_DIR:?set in the Environment box}/deps:/deps:ro"
+      - "${BOT_DIR:?set in the Environment box}/gmail-sender:/gmail-sender:ro"
+      - "${BOT_DIR:?set in the Environment box}/data:/data"
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=512m,mode=1777
+    shm_size: 256m
+    mem_limit: 1g
+    pids_limit: 512
+    stop_signal: SIGINT
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}

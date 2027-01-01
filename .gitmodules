@@ -1,0 +1,6 @@
+[submodule "app"]
+	path = app
+	url = https://github.com/dwightmulcahy/noip-bot.git
+[submodule "gmail-sender"]
+	path = gmail-sender
+	url = https://github.com/paulc/gmail-sender.git
